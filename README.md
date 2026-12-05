@@ -1,52 +1,114 @@
-# <p align="center" style="height: 300px;">![NanoHex Logo](NanoHex.png)</p>
-<p align="center">
-  <strong>A human-readable, highly efficient pixel art image format.</strong>
-</p>
+# NanoHex v2.0.1
 
----
+NanoHex is a small palette-based raster image format. It stores a canvas size, a hexadecimal RGB palette, and pixel rows encoded with run-length encoding (RLE).
 
-## 🚀 About NanoHex (.nhx)
-NanoHex is a custom image format designed specifically for small-scale pixel art. Unlike binary formats, `.nhx` files are plain-text, making them easy to read, edit by hand, and debug. Created with **Python** and **Pillow**, it bridges the gap between raw data and visual art.
+## Features
 
-### Why NanoHex?
-* **Human Readable:** Edit your pixels directly in a text editor.
-* **Indexed Color:** Uses a 16-color palette system to keep data light.
-* **Developer Friendly:** Designed for 17-year-olds and veterans alike to understand how image data mapping works.
+- Configurable output dimensions (nearest-neighbour resizing).
+- Adaptive palette quantisation with 1–16 colours.
+- One hexadecimal digit per palette index.
+- Row-wise RLE to represent repeated pixels compactly.
+- Decoder validation for malformed sections, dimensions, colours, runs, and palette references.
+- PNG (and other Pillow-supported image formats) input/output.
+- Transparent input pixels are composited onto white; NHX v2 stores RGB colours only.
 
----
+## Requirements
 
-## 📊 Storage Comparison
-NanoHex punches way above its weight class for small assets. Here is how the `cat` asset compares across formats:
+- Python 3.10+
+- Pillow 9.1+
 
-| Format | File Size |
-| :--- | :--- |
-| **Standard PNG** | 56 KB |
-| **Standard JPG** | 13.8 KB |
-| **NanoHex (.nhx Text)** | **2.2 KB** |
-| **NanoHex Rendered PNG** | 3.8 KB |
+Install NanoHex from PyPI:
 
----
-
-## 🖼️ Visuals
-| Original Image | .nhx Rendered Output |
-| :---: | :---: |
-| ![Original](cat.png) | ![NHX Render](cat_nhx.png) |
-
----
-
-## 🛠️ How to Use
-
-### Prerequisites
-You need Python 3 and the Pillow library installed:
 ```bash
-pip install Pillow
+python -m pip install nanohex
 ```
-Add the image file to the `encoder.py` select a `.png` extension file and create a `.nhx` file where the data will be written down by the encoder. Then go to the decoder add the same `.nhx` file and a `.png` file will be created. Custom sizes and maximum color limit can also be provided.
 
-## 📃Contribute
-If you want to contribute to this project, then help me out with,
-* **CLI interface for the encoder and decoder**
-* **Better perfomance and speed**
+Alternatively, install from a source checkout:
 
----
-Thank you for your attention. Looking forward to make this project better and more awesome projects ahead.
+```bash
+python -m pip install .
+```
+
+## Usage
+
+Encode an image into a 32×32 NHX file using up to 16 colours:
+
+```bash
+python -m pip install .
+python -m nanohex encode input.png output.nhx
+```
+
+Choose dimensions and palette size:
+
+```bash
+python -m nanohex encode input.png output.nhx --width 64 --height 64 --colors 12
+```
+
+Decode an NHX file:
+
+```bash
+python -m nanohex decode output.nhx decoded.png
+```
+
+Enlarge the decoded image by an integer factor using nearest-neighbour scaling:
+
+```bash
+python -m nanohex decode output.nhx decoded.png --scale 10
+```
+
+## NHX file structure
+
+An NHX file is UTF-8 text with three required sections, in any order:
+
+```text
+@size
+h=8
+w=8
+
+@palette
+#FFFFFF
+#000000
+#af0000
+
+@data
+0*8
+0*5:2*3
+1*3:2*5
+...
+```
+
+### `@size`
+
+Defines positive integer canvas dimensions with `w` (width) and `h` (height). The decoder currently limits each dimension to 10,000 and the total canvas to 25 million pixels.
+
+### `@palette`
+
+Contains 1–16 RGB colours in `#RRGGBB` notation. Palette entries are addressed by a single hexadecimal digit: `0`–`9`, `A`–`F`.
+
+### `@data`
+
+Contains exactly `h` non-empty rows. Each row must expand to exactly `w` pixels. Runs use `INDEX*COUNT`, separated by colons. For example, `A*4:0*2` means four pixels using palette entry `A`, followed by two pixels using entry `0`.
+
+For compatibility with earlier NanoHex files, rows containing an uncompressed sequence of hexadecimal indices are also accepted (for example, `0110`).
+
+## Compatibility and limitations
+
+- v2.0.1 preserves the original `@size`, `@palette`, and `@data` layout and the original one-digit palette-index/RLE representation.
+- Existing files using up to 16 palette entries and valid row data remain readable.
+- Alpha/transparency is not represented in NHX; the encoder composites transparent pixels onto white.
+- Animation, metadata, arbitrary colour profiles, and palettes larger than 16 colours are not supported.
+- Encoding resizes to the requested dimensions before quantisation; decoding reconstructs the stored dimensions.
+
+The full format definition is available in [docs/NHX_FORMAT.md](docs/NHX_FORMAT.md).
+
+## Tests
+
+Run the test suite from the repository root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
