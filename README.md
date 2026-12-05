@@ -1,5 +1,11 @@
 # NanoHex v2.0.1
 
+<p align="center">
+  <img src="nanohex-logo.png" alt="NanoHex Logo">
+</p>
+<h1 align="center">NanoHex</h1>
+<p align="center">A lightweight, palette-based image format.</p>
+
 NanoHex is a small palette-based raster image format. It stores a canvas size, a hexadecimal RGB palette, and pixel rows encoded with run-length encoding (RLE).
 
 ## Features
